@@ -90,6 +90,11 @@
                         <i class="fa-solid fa-right-from-bracket text-slate-400 hover:text-rose-500 transition text-xs ml-1"></i>
                     </div>
                     
+                    <button onclick="abrirSimulador()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm flex items-center space-x-2" title="Simulador de fluxo de obras">
+                        <i class="fa-solid fa-calculator text-indigo-600"></i>
+                        <span class="hidden sm:inline">Simulador</span>
+                    </button>
+
                     <button onclick="abrirPainel()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm flex items-center space-x-2" title="Abrir painel">
                         <i class="fa-solid fa-chart-column text-indigo-600"></i>
                         <span class="hidden sm:inline">Painel</span>
@@ -256,6 +261,50 @@
                 </div>
             </div>
             <section id="painelMetricas" class="space-y-4"></section>
+        </main>
+
+        <!-- PÁGINA DO SIMULADOR -->
+        <main id="paginaSimulador" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onclick="irParaClientes()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 px-3 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Voltar para clientes
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="simAdicionar()" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                        <i class="fa-solid fa-user-plus"></i> Adicionar cliente
+                    </button>
+                    <button type="button" onclick="simPDF(null)" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                        <i class="fa-solid fa-file-pdf"></i> PDF de todos
+                    </button>
+                </div>
+            </div>
+            <h2 class="text-lg font-extrabold text-slate-900 mb-3">Simulador de fluxo de pagamento - período de obras</h2>
+            <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 mb-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Projeto</label>
+                    <input type="text" id="simProjeto" data-g="projeto" oninput="simGeral(this)" placeholder="Nome do projeto" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
+                <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Valor do apartamento (R$)</label>
+                    <input type="text" id="simValor" data-g="valor" inputmode="decimal" oninput="simGeral(this, event)" onblur="simFormatar()" placeholder="0,00" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
+                <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Metragem (m²)</label>
+                    <input type="text" id="simMetragem" data-g="metragem" inputmode="decimal" oninput="simGeral(this)" placeholder="0" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
+                <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Valor do m²</label>
+                    <div id="simM2" class="py-2 text-sm font-bold text-slate-900">-</div></div>
+            </section>
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+                <table class="w-full text-sm min-w-[1500px]">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="p-2 text-left text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky left-0 bg-slate-50 z-10">Cliente</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Entrada</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">30 dias</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">60 dias</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">90 dias</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Mensal (valor)</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Nº mensais</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Anual (valor)</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Nº anuais</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Parcela única</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Total do fluxo</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">% do valor</th>
+                            <th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap">Financiamento</th><th class="p-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right whitespace-nowrap"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="simCorpo"></tbody>
+                </table>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-2">O financiamento é sugerido como valor do apartamento menos o total do fluxo de obras, mas você pode editar. Digite só os números (use vírgula para os centavos). Os dados ficam salvos neste navegador.</p>
         </main>
     </div>
 
@@ -572,6 +621,7 @@ const defaultProfiles = {
             }
 
             carregarClientes();
+            aplicarRota();
         }
 
         function logout() {
@@ -777,10 +827,17 @@ const defaultProfiles = {
         let painelPeloBotao = false;
 
         function aplicarRota() {
-            const noPainel = location.hash === '#painel';
-            document.getElementById('paginaClientes').classList.toggle('hidden', noPainel);
-            document.getElementById('paginaPainel').classList.toggle('hidden', !noPainel);
+            const h = location.hash;
+            document.getElementById('paginaClientes').classList.toggle('hidden', h === '#painel' || h === '#simulador');
+            document.getElementById('paginaPainel').classList.toggle('hidden', h !== '#painel');
+            document.getElementById('paginaSimulador').classList.toggle('hidden', h !== '#simulador');
+            if (h === '#simulador' && activeUserId) abrirSimuladorTela();
             window.scrollTo(0, 0);
+        }
+
+        function abrirSimulador() {
+            painelPeloBotao = true;
+            location.hash = 'simulador';
         }
 
         function abrirPainel() {
@@ -789,7 +846,7 @@ const defaultProfiles = {
         }
 
         function irParaClientes() {
-            if (location.hash !== '#painel') return;
+            if (location.hash !== '#painel' && location.hash !== '#simulador') return;
             if (painelPeloBotao) {
                 painelPeloBotao = false;
                 history.back();
@@ -953,6 +1010,211 @@ const defaultProfiles = {
             document.getElementById('statNegociacao').innerText = n('Negociação');
             document.getElementById('statFechado').innerText = n('Venda realizada');
             renderizarPainel(lista);
+        }
+
+        // ===== Simulador de fluxo de obras =====
+        const SIM_MONEY = ['entrada', 'd30', 'd60', 'd90', 'mensal', 'anual', 'unica'];
+        const SIM_COUNT = ['nMensal', 'nAnual'];
+        const SIM_IN = 'bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-right focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none';
+        let sim = null;
+
+        const simLinha = (cliente = '') => ({ cliente, entrada: 0, d30: 0, d60: 0, d90: 0, mensal: 0, nMensal: 0, anual: 0, nAnual: 0, unica: 0, fin: null });
+        const brl = v => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
+        const numBR = v => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const lerBR = t => { const n = parseFloat(String(t).replace(/[^\d,]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+        const simEsc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const simChave = () => 'crm_santos_sim_' + activeUserId;
+
+        function simCarregar() {
+            try { sim = JSON.parse(localStorage.getItem(simChave())); } catch (e) { sim = null; }
+            if (!sim || !Array.isArray(sim.linhas) || !sim.linhas.length) sim = { projeto: '', valor: 0, metragem: 0, linhas: [simLinha()] };
+        }
+        function simSalvar() { try { localStorage.setItem(simChave(), JSON.stringify(sim)); } catch (e) {} }
+
+        // Total do fluxo = entrada + 30 + 60 + 90 + mensais + anuais + única. Financiamento sugerido = valor do apartamento - fluxo.
+        function simCalc(l) {
+            const fluxo = l.entrada + l.d30 + l.d60 + l.d90 + l.mensal * l.nMensal + l.anual * l.nAnual + l.unica;
+            const sugerido = sim.valor - fluxo;
+            return { fluxo, sugerido, fin: l.fin === null ? sugerido : l.fin, pct: sim.valor ? fluxo / sim.valor * 100 : 0 };
+        }
+
+        function abrirSimuladorTela() { simCarregar(); simRender(); }
+
+        function simRender() {
+            document.getElementById('simProjeto').value = sim.projeto;
+            document.getElementById('simMetragem').value = sim.metragem || '';
+            const inp = (i, f, l, w) => SIM_COUNT.includes(f)
+                ? `<input type="number" min="0" step="1" data-i="${i}" data-f="${f}" value="${l[f] || ''}" placeholder="0" oninput="simEntrada(this)" class="${w} ${SIM_IN}">`
+                : `<input type="text" inputmode="decimal" data-i="${i}" data-f="${f}" placeholder="0,00" oninput="simEntrada(this, event)" onblur="simFormatar()" class="${w} ${SIM_IN}">`;
+            const btn = (acao, i, icone, titulo, cor) => `<button type="button" onclick="${acao}(${i})" title="${titulo}" class="p-2 rounded-lg ${cor} transition"><i class="${icone}"></i></button>`;
+            document.getElementById('simCorpo').innerHTML = sim.linhas.map((l, i) => `
+                <tr class="border-t border-slate-100 align-top">
+                    <td class="p-2 sticky left-0 bg-white z-10"><input type="text" data-i="${i}" data-f="cliente" value="${simEsc(l.cliente)}" placeholder="Nome do cliente" oninput="simEntrada(this)" class="w-44 ${SIM_IN.replace('text-right', '')}"></td>
+                    <td class="p-2">${inp(i, 'entrada', l, 'w-28')}</td><td class="p-2">${inp(i, 'd30', l, 'w-28')}</td><td class="p-2">${inp(i, 'd60', l, 'w-28')}</td><td class="p-2">${inp(i, 'd90', l, 'w-28')}</td>
+                    <td class="p-2">${inp(i, 'mensal', l, 'w-28')}</td><td class="p-2">${inp(i, 'nMensal', l, 'w-16')}</td>
+                    <td class="p-2">${inp(i, 'anual', l, 'w-28')}</td><td class="p-2">${inp(i, 'nAnual', l, 'w-16')}</td>
+                    <td class="p-2">${inp(i, 'unica', l, 'w-28')}</td>
+                    <td class="p-2 pt-3 text-right font-bold text-slate-900 whitespace-nowrap" data-out="fluxo" data-i="${i}"></td>
+                    <td class="p-2 pt-3 text-right text-slate-600 whitespace-nowrap" data-out="pct" data-i="${i}"></td>
+                    <td class="p-2"><input type="text" inputmode="decimal" data-i="${i}" data-f="fin" oninput="simEntrada(this, event)" onfocus="this.select()" onblur="simFormatar()" class="w-32 ${SIM_IN}"><div class="text-[11px] mt-1 text-right" data-out="sug" data-i="${i}"></div></td>
+                    <td class="p-2 whitespace-nowrap space-x-1">
+                        ${btn('simPDF', i, 'fa-solid fa-file-pdf', 'Baixar PDF deste cliente', 'bg-slate-900 hover:bg-slate-800 text-white')}
+                        ${btn('simDuplicar', i, 'fa-regular fa-copy', 'Duplicar linha', 'border border-slate-300 hover:bg-slate-50 text-slate-600')}
+                        ${btn('simRemover', i, 'fa-regular fa-trash-can', 'Remover linha', 'border border-slate-300 hover:bg-rose-50 text-rose-600')}
+                    </td>
+                </tr>`).join('');
+            simAtualizar();
+        }
+
+        // Recalcula e atualiza só os valores na tela (sem refazer os campos, para não perder o cursor)
+        function simAtualizar() {
+            const foco = document.activeElement;
+            const pagina = document.getElementById('paginaSimulador');
+            const mostrar = (el, txt) => { if (el !== foco) el.value = txt; };
+            mostrar(document.getElementById('simValor'), sim.valor ? numBR(sim.valor) : '');
+            document.getElementById('simM2').innerText = sim.valor && sim.metragem ? brl(sim.valor / sim.metragem) : '-';
+            pagina.querySelectorAll('[data-f]').forEach(el => {
+                const l = sim.linhas[+el.dataset.i], f = el.dataset.f;
+                if (SIM_MONEY.includes(f)) mostrar(el, l[f] ? numBR(l[f]) : '');
+                else if (f === 'fin') { mostrar(el, numBR(simCalc(l).fin)); el.classList.toggle('border-amber-400', l.fin !== null); }
+            });
+            sim.linhas.forEach((l, i) => {
+                const c = simCalc(l), q = nome => pagina.querySelector(`[data-out="${nome}"][data-i="${i}"]`);
+                if (!q('fluxo')) return;
+                q('fluxo').innerText = brl(c.fluxo);
+                q('pct').innerText = c.pct.toFixed(1).replace('.', ',') + '%';
+                const aviso = c.sugerido < 0 ? '<br><span class="text-rose-600 font-semibold">Fluxo maior que o valor</span>' : '';
+                q('sug').innerHTML = l.fin === null
+                    ? `<span class="text-slate-400">sugerido</span>${aviso}`
+                    : `<span class="text-slate-500">sugerido ${brl(c.sugerido)}</span> <button type="button" onclick="simUsarSugerido(${i})" class="text-indigo-600 font-semibold hover:underline">usar</button>${aviso}`;
+            });
+            simSalvar();
+        }
+
+        // Máscara de dinheiro enquanto digita: 250000 vira 250.000,00. Centavos só se digitar vírgula.
+        document.addEventListener('beforeinput', e => { if (e.target && e.target.tagName === 'INPUT') e.target._prev = e.target.value; });
+
+        function mascaraBRL(el, ev) {
+            const v = el.value, prev = el._prev || '', ip = prev.indexOf(','), ic = v.indexOf(',');
+            const pos = el.selectionStart == null ? v.length : el.selectionStart;
+            let inteiro, dec = null, modoDec = false, esq;
+            if (ip >= 0 && v === prev.slice(0, ip) + prev.slice(ip + 1)) {      // apagou a vírgula: volta a editar só os reais
+                inteiro = prev.slice(0, ip).replace(/\D/g, ''); esq = inteiro.length;
+            } else {
+                inteiro = (ic < 0 ? v : v.slice(0, ic)).replace(/\D/g, '');
+                if (ic >= 0) dec = v.slice(ic + 1).replace(/\D/g, '').slice(0, 2);
+                modoDec = ic >= 0 && pos > ic;                                  // cursor depois da vírgula = digitando centavos
+                esq = v.slice(0, ic < 0 ? pos : Math.min(pos, ic)).replace(/\D/g, '').length;
+            }
+            const zeros = inteiro.length - inteiro.replace(/^0+/, '').length;
+            inteiro = inteiro.replace(/^0+/, '').slice(0, 12);
+            esq = Math.max(0, Math.min(esq - zeros, inteiro.length));
+            const virgula = !!ev && ev.data === ',';
+            if (inteiro === '') {
+                if (!(modoDec || virgula || (dec && /[1-9]/.test(dec)))) { el.value = ''; el._prev = ''; return; }
+                inteiro = '0'; esq = 1;
+            }
+            const milhar = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            const textoDec = modoDec ? dec : (dec || '00');
+            const novo = milhar + ',' + textoDec;
+
+            let caret = 0;
+            if (modoDec) caret = milhar.length + 1 + Math.min(v.slice(ic + 1, pos).replace(/\D/g, '').length, textoDec.length);
+            else for (let n = esq; n > 0 && caret < milhar.length; caret++) if (milhar[caret] !== '.') n--;
+
+            el.value = novo; el._prev = novo;
+            if (document.activeElement === el) el.setSelectionRange(caret, virgula ? caret + textoDec.length : caret);
+        }
+
+        function simFormatar() { setTimeout(simAtualizar, 0); }   // ao sair do campo: 350000 vira 350.000,00
+
+        function simGeral(el, ev) {
+            const g = el.dataset.g;
+            if (g === 'projeto') sim.projeto = el.value;
+            else if (g === 'valor') {
+                mascaraBRL(el, ev);
+                sim.valor = lerBR(el.value);
+            } else sim.metragem = parseFloat(String(el.value).replace(',', '.')) || 0;
+            simAtualizar();
+        }
+
+        function simEntrada(el, ev) {
+            const l = sim.linhas[+el.dataset.i], f = el.dataset.f;
+            if (f === 'cliente') l.cliente = el.value;
+            else if (SIM_COUNT.includes(f)) l[f] = Math.max(0, parseInt(el.value, 10) || 0);
+            else {
+                mascaraBRL(el, ev);
+                if (f === 'fin') l.fin = el.value === '' ? null : lerBR(el.value);   // campo vazio volta para o valor sugerido
+                else l[f] = lerBR(el.value);
+            }
+            simAtualizar();
+        }
+
+        function simUsarSugerido(i) { sim.linhas[i].fin = null; simAtualizar(); }
+        function simAdicionar() {
+            sim.linhas.push(simLinha()); simRender();
+            const nomes = document.querySelectorAll('#simCorpo [data-f="cliente"]'); nomes[nomes.length - 1].focus();
+        }
+        function simDuplicar(i) { sim.linhas.splice(i + 1, 0, Object.assign({}, sim.linhas[i], { cliente: '', fin: null })); simRender(); }
+        function simRemover(i) {
+            if (!confirm('Remover esta linha da simulação?')) return;
+            if (sim.linhas.length === 1) sim.linhas[0] = simLinha(); else sim.linhas.splice(i, 1);
+            simRender();
+        }
+
+        // PDF: uma página por cliente (indice = linha) ou todas as linhas (null)
+        function simPDF(indice) {
+            if (!window.jspdf) { mostrarToast("A biblioteca de PDF não carregou. Verifique a conexão e recarregue a página.", "erro"); return; }
+            if (!sim.valor) { mostrarToast("Informe o valor do apartamento antes de gerar o PDF.", "erro"); return; }
+            const lista = indice === null ? sim.linhas : [sim.linhas[indice]];
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+            const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40;
+            const consultor = (profiles[activeUserId] && profiles[activeUserId].name) || '';
+            const pc = v => (v / sim.valor * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+            const base = { margin: { left: M, right: M }, styles: { font: 'helvetica', fontSize: 9.5, cellPadding: 6, lineColor: [226, 232, 240], textColor: [30, 41, 59] },
+                headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' }, footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+                alternateRowStyles: { fillColor: [248, 250, 252] } };
+            const alinhar = d => { if (d.column.index > 0 && d.section !== 'body') d.cell.styles.halign = d.column.index === 1 ? 'center' : 'right'; };
+
+            lista.forEach((l, k) => {
+                if (k > 0) doc.addPage();
+                const c = simCalc(l);
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(15, 23, 42);
+                doc.text('Fluxo de pagamento - período de obras', M, 54);
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(100, 116, 139);
+                doc.text(`Simulação gerada em ${new Date().toLocaleDateString('pt-BR')}${consultor ? ' - Consultor: ' + consultor : ''}`, M, 72);
+                doc.setDrawColor(226, 232, 240); doc.line(M, 84, W - M, 84);
+
+                doc.autoTable(Object.assign({}, base, { startY: 96, theme: 'plain', body: [
+                    ['Cliente', l.cliente || '-'], ['Projeto', sim.projeto || '-'], ['Valor do apartamento', brl(sim.valor)],
+                    ['Metragem', sim.metragem ? sim.metragem.toLocaleString('pt-BR') + ' m²' : '-'], ['Valor do m²', sim.metragem ? brl(sim.valor / sim.metragem) : '-'] ],
+                    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 150, textColor: [100, 116, 139] } } }));
+
+                const itens = [['Entrada (ato)', 1, l.entrada], ['Parcela em 30 dias', 1, l.d30], ['Parcela em 60 dias', 1, l.d60], ['Parcela em 90 dias', 1, l.d90],
+                    ['Parcelas mensais', l.nMensal, l.mensal], ['Parcelas anuais', l.nAnual, l.anual], ['Parcela única', 1, l.unica]].filter(([, q, v]) => q > 0 && v > 0);
+                doc.autoTable(Object.assign({}, base, { startY: doc.lastAutoTable.finalY + 20, theme: 'grid',
+                    head: [['Fluxo de obras', 'Qtd.', 'Valor da parcela', 'Total', '% do valor']],
+                    body: itens.length ? itens.map(([n, q, v]) => [n, q + 'x', brl(v), brl(q * v), pc(q * v)]) : [['Nenhuma parcela informada', '', '', '', '']],
+                    foot: [['Total do fluxo de obras', '', '', brl(c.fluxo), pc(c.fluxo)]], didParseCell: alinhar,
+                    columnStyles: { 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } } }));
+
+                doc.autoTable(Object.assign({}, base, { startY: doc.lastAutoTable.finalY + 20, theme: 'grid',
+                    head: [['Resumo', 'Valor', '% do valor']],
+                    body: [['Total do fluxo de obras', brl(c.fluxo), pc(c.fluxo)], ['Total do financiamento', brl(c.fin), pc(c.fin)]],
+                    foot: [['Valor do apartamento', brl(sim.valor), '100,0%']],
+                    didParseCell: d => { if (d.column.index > 0 && d.section !== 'body') d.cell.styles.halign = 'right'; },
+                    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } } }));
+
+                const dif = sim.valor - c.fluxo - c.fin;
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(100, 116, 139);
+                if (Math.abs(dif) > 0.5) doc.text(`Obs.: fluxo de obras + financiamento diferem do valor do apartamento em ${brl(Math.abs(dif))}.`, M, doc.lastAutoTable.finalY + 18);
+                doc.text('Simulação para apresentação. Valores sujeitos a confirmação.', M, H - 30);
+            });
+
+            const slug = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+            const nome = indice === null ? 'todos' : (slug(sim.linhas[indice].cliente) || 'cliente');
+            doc.save(`fluxo-obras-${nome}-${hojeInput()}.pdf`);
         }
 
         function baixarRelatorioPDF() {
