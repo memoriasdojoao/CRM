@@ -270,8 +270,11 @@
                     <i class="fa-solid fa-arrow-left"></i> Voltar para clientes
                 </button>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="simAdicionar()" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                    <button type="button" onclick="simAbrirPicker()" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
                         <i class="fa-solid fa-user-plus"></i> Adicionar cliente
+                    </button>
+                    <button type="button" onclick="simLimparTudo()" class="inline-flex items-center gap-2 bg-white border border-rose-300 hover:bg-rose-50 text-rose-600 px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                        <i class="fa-regular fa-trash-can"></i> Limpar tudo
                     </button>
                     <button type="button" onclick="simPDF(null)" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
                         <i class="fa-solid fa-file-pdf"></i> PDF de todos
@@ -292,6 +295,23 @@
             <div id="simCorpo" class="grid grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(520px,1fr))] gap-4"></div>
             <p class="text-[11px] text-slate-400 mt-3">Defina o % do imóvel que o cliente paga no fluxo de obras: o simulador distribui os valores e, ao alterar um campo, ajusta os outros para fechar exatamente essa meta. O cadeado trava um valor para o simulador não mexer nele (campos digitados travam sozinhos; apagar o campo libera). O financiamento é sugerido como valor do apartamento menos o fluxo, e você pode editar. Use vírgula para centavos. Os dados ficam salvos neste navegador.</p>
         </main>
+    </div>
+
+    <!-- SIMULADOR: ESCOLHER CLIENTE DA CARTEIRA -->
+    <div id="modalSimCliente" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4" onclick="if (event.target === this) simFecharPicker()">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-900">Adicionar cliente da carteira</h3>
+                <button type="button" onclick="simFecharPicker()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 pb-2">
+                <input type="text" id="simBusca" oninput="simFiltrarPicker()" placeholder="Buscar por nome, projeto ou telefone..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div id="simListaClientes" class="px-2 pb-2 overflow-y-auto flex-1"></div>
+            <div class="p-3 border-t border-slate-100">
+                <button type="button" onclick="simFecharPicker(); simAdicionar()" class="text-sm font-semibold text-indigo-600 hover:underline">Não está na carteira? Adicionar linha em branco</button>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL ADICIONAR / EDITAR CLIENTE -->
@@ -1007,7 +1027,7 @@ const defaultProfiles = {
         const SIM_IN = 'bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-right focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none';
         let sim = null;
 
-        const simLinha = (cliente = '') => ({ cliente, pct: 20, entrada: 0, d30: 0, d60: 0, d90: 0, mensal: 0, nMensal: 12, anual: 0, nAnual: 2, unica: 0, fin: null, fixos: {} });
+        const simLinha = (cliente = '') => ({ cliente, projeto: '', pct: 20, entrada: 0, d30: 0, d60: 0, d90: 0, mensal: 0, nMensal: 12, anual: 0, nAnual: 2, unica: 0, fin: null, fixos: {} });
         const brl = v => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
         const numBR = v => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const lerBR = t => { const n = parseFloat(String(t).replace(/[^\d,]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
@@ -1023,7 +1043,7 @@ const defaultProfiles = {
         function simCarregar() {
             try { sim = JSON.parse(localStorage.getItem(simChave())); } catch (e) { sim = null; }
             if (!sim || !Array.isArray(sim.linhas) || !sim.linhas.length) sim = { projeto: '', valor: 0, metragem: 0, linhas: [simLinha()] };
-            sim.linhas.forEach(l => { if (typeof l.pct !== 'number') l.pct = 20; if (!l.fixos) l.fixos = {}; });
+            sim.linhas.forEach(l => { if (typeof l.pct !== 'number') l.pct = 20; if (!l.fixos) l.fixos = {}; if (typeof l.projeto !== 'string') l.projeto = ''; });
         }
         function simSalvar() { try { localStorage.setItem(simChave(), JSON.stringify(sim)); } catch (e) {} }
         function simNova(cliente = '') { const l = simLinha(cliente); simRedistribuir(l, null); return l; }
@@ -1090,7 +1110,7 @@ const defaultProfiles = {
             const btn = (acao, i, icone, titulo, cor) => `<button type="button" onclick="${acao}(${i})" title="${titulo}" class="p-2 rounded-lg ${cor} transition"><i class="${icone}"></i></button>`;
             document.getElementById('simCorpo').innerHTML = sim.linhas.map((l, i) => `
                 <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
-                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
                         <input type="text" data-i="${i}" data-f="cliente" value="${simEsc(l.cliente)}" placeholder="Nome do cliente" oninput="simEntrada(this)" class="flex-1 min-w-[9rem] font-semibold ${SIM_IN.replace('text-right', '')}">
                         <div class="flex items-center gap-1" title="Quanto o cliente paga no fluxo de obras, em % do valor do imóvel">
                             <input type="text" inputmode="decimal" data-i="${i}" data-f="pct" oninput="simEntrada(this)" onchange="simConfirmar()" onfocus="this.select()" onmouseup="return false" onblur="simFormatar()" class="w-14 font-bold ${SIM_IN}"><span class="text-sm font-bold text-slate-500">%</span>
@@ -1101,6 +1121,7 @@ const defaultProfiles = {
                         ${btn('simDuplicar', i, 'fa-regular fa-copy', 'Duplicar linha', 'border border-slate-300 hover:bg-slate-50 text-slate-600')}
                         ${btn('simRemover', i, 'fa-regular fa-trash-can', 'Remover linha', 'border border-slate-300 hover:bg-rose-50 text-rose-600')}
                     </div>
+                    <input type="text" data-i="${i}" data-f="projeto" value="${simEsc(l.projeto)}" placeholder="Projeto (se vazio, usa o projeto do topo)" oninput="simEntrada(this)" class="w-full mb-3 ${SIM_IN.replace('text-right', '')}">
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2">
                         ${campo(i, 'entrada', 'Entrada', l, true)}${campo(i, 'd30', '30 dias', l, true)}${campo(i, 'd60', '60 dias', l, true)}${campo(i, 'd90', '90 dias', l, true)}
                         ${campo(i, 'mensal', 'Mensal (valor)', l, true)}${campo(i, 'nMensal', 'Nº mensais', l, false)}${campo(i, 'anual', 'Anual (valor)', l, true)}${campo(i, 'nAnual', 'Nº anuais', l, false)}
@@ -1201,6 +1222,7 @@ const defaultProfiles = {
         function simEntrada(el, ev) {
             const l = sim.linhas[+el.dataset.i], f = el.dataset.f;
             if (f === 'cliente') l.cliente = el.value;
+            else if (f === 'projeto') l.projeto = el.value;
             else if (f === 'pct') {
                 const limpo = el.value.replace(/[^\d,]/g, ''); if (limpo !== el.value) el.value = limpo;
                 l.pct = Math.min(100, parseFloat(limpo.replace(',', '.')) || 0);
@@ -1219,6 +1241,46 @@ const defaultProfiles = {
                 }
             }
             simAtualizar();
+        }
+
+        // ----- Adicionar cliente da carteira / limpar tudo -----
+        let simPickerLista = [];
+        // cartão intacto = ninguém mexeu nele (sem nome, projeto nem valores digitados): pode ser substituído
+        const simIntacta = l => !l.cliente && !l.projeto && l.pct === 20 && l.fin === null && !Object.keys(l.fixos).some(k => l.fixos[k]);
+
+        function simAbrirPicker() {
+            document.getElementById('simBusca').value = '';
+            simFiltrarPicker();
+            document.getElementById('modalSimCliente').classList.remove('hidden');
+            document.getElementById('simBusca').focus();
+        }
+        function simFecharPicker() { document.getElementById('modalSimCliente').classList.add('hidden'); }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') simFecharPicker(); });
+
+        function simFiltrarPicker() {
+            const q = document.getElementById('simBusca').value.trim().toLowerCase();
+            simPickerLista = (typeof listaClientes !== 'undefined' ? listaClientes : [])
+                .filter(c => !q || [c.Nome, c.Projeto, c.Telefone].some(x => String(x || '').toLowerCase().includes(q)))
+                .sort((a, b) => String(a.Nome).localeCompare(String(b.Nome), 'pt-BR'));
+            document.getElementById('simListaClientes').innerHTML = simPickerLista.length
+                ? simPickerLista.map((c, i) => `<button type="button" onclick="simAdicionarDoCliente(${i})" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between gap-3">
+                        <span class="min-w-0"><span class="block text-sm font-semibold text-slate-900 truncate">${simEsc(c.Nome)}</span><span class="block text-xs text-slate-500 truncate">${simEsc(c.Projeto) || 'Sem projeto'}</span></span>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 whitespace-nowrap">${simEsc(c.Status)}</span></button>`).join('')
+                : '<p class="px-3 py-6 text-sm text-slate-400 text-center">Nenhum cliente encontrado na carteira.</p>';
+        }
+
+        function simAdicionarDoCliente(i) {
+            const c = simPickerLista[i];
+            if (!c) return;
+            const l = simNova(c.Nome || ''); l.projeto = c.Projeto || '';
+            if (sim.linhas.length === 1 && simIntacta(sim.linhas[0])) sim.linhas[0] = l; else sim.linhas.push(l);
+            simFecharPicker(); simRender();
+        }
+
+        function simLimparTudo() {
+            if (!confirm('Limpar tudo? Isso apaga projeto, valor, metragem e todos os clientes desta simulação e começa do zero.')) return;
+            sim = { projeto: '', valor: 0, metragem: 0, linhas: [simLinha()] };
+            simRender();
         }
 
         function simTravar(i, c) { const l = sim.linhas[i]; l.fixos[c] = !l.fixos[c]; simAtualizar(); }
@@ -1268,7 +1330,7 @@ const defaultProfiles = {
                 doc.setDrawColor(226, 232, 240); doc.line(M, 84, W - M, 84);
 
                 doc.autoTable(Object.assign({}, base, { startY: 96, theme: 'plain', body: [
-                    ['Cliente', l.cliente || '-'], ['Projeto', sim.projeto || '-'], ['Valor do apartamento', brl(sim.valor)],
+                    ['Cliente', l.cliente || '-'], ['Projeto', l.projeto || sim.projeto || '-'], ['Valor do apartamento', brl(sim.valor)],
                     ['Metragem', sim.metragem ? sim.metragem.toLocaleString('pt-BR') + ' m²' : '-'], ['Valor do m²', sim.metragem ? brl(sim.valor / sim.metragem) : '-'] ],
                     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 150, textColor: [100, 116, 139] } } }));
 
