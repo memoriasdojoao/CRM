@@ -2,12 +2,17 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>CRM Santos</title>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="CRM Santos">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-180.png">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%234F46E5'/%3E%3Ctext x='50' y='65' font-family='Arial' font-size='50' font-weight='bold' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
     
     <script src="https://cdn.tailwindcss.com"></script>
@@ -16,6 +21,28 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
     
     <style>
+        html { -webkit-text-size-adjust: 100%; }
+        body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+        button, a, select, label, [onclick] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        @media (max-width: 767px) {
+            input, select, textarea { font-size: 16px !important; }              /* evita o zoom automático do iPhone ao tocar num campo */
+            main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }   /* espaço para o menu inferior */
+            #toastContainer { bottom: calc(84px + env(safe-area-inset-bottom)) !important; left: 1rem; right: 1rem; }
+            /* lista de clientes vira cartões */
+            #paginaClientes table, #paginaClientes tbody { display: block; white-space: normal; }
+            #paginaClientes thead { display: none; }
+            #tabelaClientes tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; padding: 14px 16px; }
+            #tabelaClientes td { display: block; padding: 0 !important; min-width: 0; max-width: none !important; }
+            #tabelaClientes td:nth-child(1) { grid-column: 1; grid-row: 1; }
+            #tabelaClientes td:nth-child(4) { grid-column: 2; grid-row: 1; }
+            #tabelaClientes td:nth-child(2), #tabelaClientes td:nth-child(3), #tabelaClientes td:nth-child(5), #tabelaClientes td:nth-child(6) { grid-column: 1 / -1; }
+            #tabelaClientes td:nth-child(6) > div { display: flex; gap: 8px; }
+            #tabelaClientes td:nth-child(6) > div > * { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; margin: 0 !important; }
+        }
+        @media (pointer: coarse) {
+            [data-lock] { padding: 8px; margin: -8px; }
+            #simCorpo button, #paginaPainel button { min-height: 40px; min-width: 40px; }
+        }
         .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
         .hide-scroll::-webkit-scrollbar { display: none; }
         .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
@@ -26,7 +53,7 @@
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen selection:bg-indigo-100 selection:text-indigo-900">
 
     <!-- TELA DE LOGIN -->
-    <div id="loginScreen" class="fixed inset-0 bg-gradient-to-br from-slate-900 to-indigo-950 z-50 flex flex-col items-center justify-center p-4">
+    <div id="loginScreen" class="fixed inset-0 bg-gradient-to-br from-slate-900 to-indigo-950 z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
         <div class="mb-10 text-center flex flex-col items-center">
             <div class="select-none" title="CRM Santos">
                 <svg class="w-20 h-20 mb-4 text-white hover:scale-105 transition-transform" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -90,17 +117,17 @@
                         <i class="fa-solid fa-right-from-bracket text-slate-400 hover:text-rose-500 transition text-xs ml-1"></i>
                     </div>
                     
-                    <button onclick="abrirSimulador()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm flex items-center space-x-2" title="Simulador de fluxo de obras">
+                    <button onclick="abrirSimulador()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm hidden md:flex items-center space-x-2" title="Simulador de fluxo de obras">
                         <i class="fa-solid fa-calculator text-indigo-600"></i>
                         <span class="hidden sm:inline">Simulador</span>
                     </button>
 
-                    <button onclick="abrirPainel()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm flex items-center space-x-2" title="Abrir painel">
+                    <button onclick="abrirPainel()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm hidden md:flex items-center space-x-2" title="Abrir painel">
                         <i class="fa-solid fa-chart-column text-indigo-600"></i>
                         <span class="hidden sm:inline">Painel</span>
                     </button>
 
-                    <button onclick="abrirModalCliente()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm shadow-indigo-100 flex items-center space-x-2">
+                    <button onclick="abrirModalCliente()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm shadow-indigo-100 hidden md:flex items-center space-x-2">
                         <i class="fa-solid fa-plus"></i>
                         <span class="hidden sm:inline">Novo Cliente</span>
                     </button>
@@ -161,7 +188,7 @@
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
                             <i class="fa-solid fa-magnifying-glass"></i>
                         </span>
-                        <input type="text" id="inputBusca" onkeyup="aplicarFiltros()" placeholder="Buscar por nome, projeto, email..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+                        <input type="text" id="inputBusca" oninput="aplicarFiltros()" placeholder="Buscar por nome, projeto, email..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
@@ -246,10 +273,10 @@
         <!-- PÁGINA DO PAINEL -->
         <main id="paginaPainel" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <button type="button" onclick="irParaClientes()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 px-3 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                <button type="button" onclick="irParaClientes()" class="hidden md:inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 px-3 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
                     <i class="fa-solid fa-arrow-left"></i> Voltar para clientes
                 </button>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 w-full md:w-auto">
                     <select id="periodoRelatorio" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                         <option value="7">Últimos 7 dias</option>
                         <option value="15">Últimos 15 dias</option>
@@ -266,10 +293,13 @@
         <!-- PÁGINA DO SIMULADOR -->
         <main id="paginaSimulador" class="hidden max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <button type="button" onclick="irParaClientes()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 px-3 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
+                <button type="button" onclick="irParaClientes()" class="hidden md:inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 px-3 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
                     <i class="fa-solid fa-arrow-left"></i> Voltar para clientes
                 </button>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    <button type="button" id="btnMcmv" onclick="simToggleMcmv()" aria-pressed="false" title="Minha Casa Minha Vida: informe quanto a Caixa liberou e o restante é distribuído no fluxo. Clique de novo para voltar ao simulador padrão." class="inline-flex items-center justify-center gap-2 bg-[#009c3b] hover:bg-[#008a34] text-[#ffdf00] px-4 py-2 rounded-xl text-sm font-extrabold transition shadow-sm w-full sm:w-auto">
+                        <i class="fa-solid fa-house-chimney"></i> <span>Minha Casa Minha Vida</span>
+                    </button>
                     <button type="button" onclick="simAbrirPicker()" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
                         <i class="fa-solid fa-user-plus"></i> Adicionar cliente
                     </button>
@@ -281,25 +311,37 @@
                     </button>
                 </div>
             </div>
-            <h2 class="text-lg font-extrabold text-slate-900 mb-3">Simulador de fluxo de pagamento - período de obras</h2>
+            <h2 id="simTitulo" class="text-lg font-extrabold text-slate-900 mb-1">Simulador de fluxo de pagamento - período de obras</h2>
+            <p id="simSubtitulo" class="hidden text-sm text-slate-600 mb-3"></p>
+            <div class="mb-2"></div>
             <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 mb-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Projeto</label>
                     <input type="text" id="simProjeto" data-g="projeto" oninput="simGeral(this)" placeholder="Nome do projeto" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
-                <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Valor do apartamento (R$)</label>
-                    <input type="text" id="simValor" data-g="valor" inputmode="decimal" oninput="simGeral(this, event)" onchange="simConfirmar()" onfocus="this.select()" onmouseup="return false" onblur="simFormatar()" placeholder="0,00" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
+                <div><label id="simRotValor" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Valor do apartamento (R$)</label>
+                    <input type="text" id="simValor" data-g="valor" inputmode="decimal" oninput="simGeral(this, event)" onchange="simConfirmar()" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" placeholder="0,00" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
                 <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Metragem (m²)</label>
-                    <input type="text" id="simMetragem" data-g="metragem" inputmode="decimal" oninput="simGeral(this)" onfocus="this.select()" onmouseup="return false" placeholder="0" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
+                    <input type="text" id="simMetragem" data-g="metragem" inputmode="decimal" oninput="simGeral(this)" onfocus="simSel(this)" onmouseup="return false" placeholder="0" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
                 <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Valor do m²</label>
                     <div id="simM2" class="py-2 text-sm font-bold text-slate-900">-</div></div>
             </section>
             <div id="simCorpo" class="grid grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(520px,1fr))] gap-4"></div>
             <p class="text-[11px] text-slate-400 mt-3">Defina o % do imóvel que o cliente paga no fluxo de obras: o simulador distribui os valores e, ao alterar um campo, ajusta os outros para fechar exatamente essa meta. O cadeado trava um valor para o simulador não mexer nele (campos digitados travam sozinhos; apagar o campo libera). O financiamento é sugerido como valor do apartamento menos o fluxo, e você pode editar. Use vírgula para centavos. Os dados ficam salvos neste navegador.</p>
         </main>
+
+        <!-- MENU INFERIOR (celular) -->
+        <nav id="navInferior" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200" style="padding-bottom: env(safe-area-inset-bottom)">
+            <div class="grid grid-cols-4">
+                <button type="button" data-nav="clientes" onclick="navClientes()" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold text-indigo-600"><i class="fa-solid fa-users text-lg"></i>Clientes</button>
+                <button type="button" data-nav="painel" onclick="abrirPainel()" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold text-slate-400"><i class="fa-solid fa-chart-column text-lg"></i>Painel</button>
+                <button type="button" data-nav="simulador" onclick="abrirSimulador()" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold text-slate-400"><i class="fa-solid fa-calculator text-lg"></i>Simulador</button>
+                <button type="button" onclick="abrirModalCliente()" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold text-slate-400"><i class="fa-solid fa-circle-plus text-lg"></i>Novo</button>
+            </div>
+        </nav>
     </div>
 
     <!-- SIMULADOR: ESCOLHER CLIENTE DA CARTEIRA -->
     <div id="modalSimCliente" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4" onclick="if (event.target === this) simFecharPicker()">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[85dvh] flex flex-col">
             <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="font-extrabold text-slate-900">Adicionar cliente da carteira</h3>
                 <button type="button" onclick="simFecharPicker()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
@@ -316,7 +358,7 @@
 
     <!-- MODAL ADICIONAR / EDITAR CLIENTE -->
     <div id="modalCliente" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[95vh] overflow-y-auto hide-scroll border border-slate-100 transform transition-all animate-fade-in">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[95dvh] overflow-y-auto hide-scroll border border-slate-100 transform transition-all animate-fade-in">
             <div class="sticky top-0 bg-white/95 backdrop-blur-md px-6 py-4 border-b border-slate-100 flex items-center justify-between z-10">
                 <h3 id="modalClienteTitulo" class="font-extrabold text-slate-900 text-lg">Novo Registro</h3>
                 <button onclick="fecharModalCliente()" class="bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-full w-8 h-8 flex items-center justify-center transition">
@@ -838,7 +880,17 @@ const defaultProfiles = {
             document.getElementById('paginaPainel').classList.toggle('hidden', h !== '#painel');
             document.getElementById('paginaSimulador').classList.toggle('hidden', h !== '#simulador');
             if (h === '#simulador' && activeUserId) abrirSimuladorTela();
+            const rota = h === '#painel' ? 'painel' : h === '#simulador' ? 'simulador' : 'clientes';
+            document.querySelectorAll('[data-nav]').forEach(b => {
+                const on = b.dataset.nav === rota;
+                b.classList.toggle('text-indigo-600', on); b.classList.toggle('text-slate-400', !on);
+            });
             window.scrollTo(0, 0);
+        }
+
+        function navClientes() {
+            if (location.hash) { painelPeloBotao = false; history.replaceState(null, '', location.pathname + location.search); }
+            aplicarRota();
         }
 
         function abrirSimulador() {
@@ -1027,7 +1079,7 @@ const defaultProfiles = {
         const SIM_IN = 'bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-right focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none';
         let sim = null;
 
-        const simLinha = (cliente = '') => ({ cliente, projeto: '', pct: 20, entrada: 0, d30: 0, d60: 0, d90: 0, mensal: 0, nMensal: 12, anual: 0, nAnual: 2, unica: 0, fin: null, fixos: {} });
+        const simLinha = (cliente = '') => ({ cliente, projeto: '', pct: 20, caixa: 0, entrada: 0, d30: 0, d60: 0, d90: 0, mensal: 0, nMensal: 12, anual: 0, nAnual: 2, unica: 0, fin: null, fixos: {} });
         const brl = v => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
         const numBR = v => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const lerBR = t => { const n = parseFloat(String(t).replace(/[^\d,]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
@@ -1038,12 +1090,13 @@ const defaultProfiles = {
 
         const simTotalComp = (l, c) => c === 'mensal' ? l.mensal * l.nMensal : c === 'anual' ? l.anual * l.nAnual : l[c];
         const simElegivel = (l, c) => !((c === 'mensal' && l.nMensal < 1) || (c === 'anual' && l.nAnual < 1));
-        const simAlvo = l => r2(sim.valor * l.pct / 100);
+        const simAlvo = l => sim.mcmv ? r2(Math.max(0, sim.valor - l.caixa)) : r2(sim.valor * l.pct / 100);
 
         function simCarregar() {
             try { sim = JSON.parse(localStorage.getItem(simChave())); } catch (e) { sim = null; }
             if (!sim || !Array.isArray(sim.linhas) || !sim.linhas.length) sim = { projeto: '', valor: 0, metragem: 0, linhas: [simLinha()] };
-            sim.linhas.forEach(l => { if (typeof l.pct !== 'number') l.pct = 20; if (!l.fixos) l.fixos = {}; if (typeof l.projeto !== 'string') l.projeto = ''; });
+            sim.mcmv = !!sim.mcmv;
+            sim.linhas.forEach(l => { if (typeof l.caixa !== 'number') l.caixa = 0; if (typeof l.pct !== 'number') l.pct = 20; if (!l.fixos) l.fixos = {}; if (typeof l.projeto !== 'string') l.projeto = ''; });
         }
         function simSalvar() { try { localStorage.setItem(simChave(), JSON.stringify(sim)); } catch (e) {} }
         function simNova(cliente = '') { const l = simLinha(cliente); simRedistribuir(l, null); return l; }
@@ -1052,13 +1105,14 @@ const defaultProfiles = {
         function simCalc(l) {
             const fluxo = l.entrada + l.d30 + l.d60 + l.d90 + l.mensal * l.nMensal + l.anual * l.nAnual + l.unica;
             const sugerido = sim.valor - fluxo;
-            return { fluxo, sugerido, fin: l.fin === null ? sugerido : l.fin, pct: sim.valor ? fluxo / sim.valor * 100 : 0 };
+            return { fluxo, sugerido, fin: sim.mcmv ? l.caixa : (l.fin === null ? sugerido : l.fin), pct: sim.valor ? fluxo / sim.valor * 100 : 0 };
         }
 
         // Faz o total do fluxo fechar exatamente em pct% do valor do imóvel.
         // "editado" = campo que acabou de ser digitado: fica como está e os outros (não travados) se acomodam, proporcionalmente.
         function simRedistribuir(l, editado) {
             if (!sim.valor) return;
+            if (sim.mcmv && !(l.caixa > 0)) return;   // Minha Casa Minha Vida: só distribui depois de informar o financiamento da Caixa
             const alvo = simAlvo(l), tot = {};
             SIM_COMPS.forEach(c => { tot[c] = simTotalComp(l, c); });
             const diff = alvo - SIM_COMPS.reduce((acc, c) => acc + tot[c], 0);
@@ -1099,10 +1153,19 @@ const defaultProfiles = {
         function simRender() {
             document.getElementById('simProjeto').value = sim.projeto;
             document.getElementById('simMetragem').value = sim.metragem || '';
+            document.getElementById('simTitulo').textContent = sim.mcmv ? 'Minha Casa Minha Vida - fluxo de pagamento do período de obras' : 'Simulador de fluxo de pagamento - período de obras';
+            const sub = document.getElementById('simSubtitulo');
+            sub.classList.toggle('hidden', !sim.mcmv);
+            sub.textContent = 'Informe o valor total do imóvel e, em cada cliente, quanto a Caixa liberou de financiamento. O que sobrar é distribuído em ato, 30/60/90 dias, mensais, anuais e parcela única.';
+            document.getElementById('simRotValor').textContent = sim.mcmv ? 'Valor total do imóvel (R$)' : 'Valor do apartamento (R$)';
+            const bm = document.getElementById('btnMcmv');
+            ['ring-2', 'ring-offset-2', 'ring-[#ffdf00]'].forEach(c => bm.classList.toggle(c, sim.mcmv));
+            bm.querySelector('i').className = 'fa-solid ' + (sim.mcmv ? 'fa-circle-check' : 'fa-house-chimney');
+            bm.setAttribute('aria-pressed', String(sim.mcmv));
             const rot = 'text-[10px] font-bold text-slate-500 uppercase tracking-wider';
             const inp = (i, f, l) => SIM_COUNT.includes(f)
                 ? `<input type="number" min="0" step="1" data-i="${i}" data-f="${f}" placeholder="0" oninput="simEntrada(this)" onfocus="this.select()" class="w-full ${SIM_IN}">`
-                : `<input type="text" inputmode="decimal" data-i="${i}" data-f="${f}" placeholder="0,00" oninput="simEntrada(this, event)" onfocus="this.select()" onmouseup="return false" onblur="simFormatar()" class="w-full ${SIM_IN}">`;
+                : `<input type="text" inputmode="decimal" data-i="${i}" data-f="${f}" placeholder="0,00" oninput="simEntrada(this, event)" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" class="w-full ${SIM_IN}">`;
             const campo = (i, f, nome, l, pino) => `<div>
                     <div class="flex items-center justify-between mb-1"><label class="${rot}">${nome}</label>${pino ? `<button type="button" data-lock="${f}" data-i="${i}" onclick="simTravar(${i}, '${f}')" class="text-[11px]"><i class="fa-solid fa-lock-open text-slate-300"></i></button>` : ''}</div>
                     ${inp(i, f, l)}</div>`;
@@ -1111,11 +1174,11 @@ const defaultProfiles = {
             document.getElementById('simCorpo').innerHTML = sim.linhas.map((l, i) => `
                 <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
                     <div class="flex flex-wrap items-center gap-2 mb-2">
-                        <input type="text" data-i="${i}" data-f="cliente" value="${simEsc(l.cliente)}" placeholder="Nome do cliente" oninput="simEntrada(this)" class="flex-1 min-w-[9rem] font-semibold ${SIM_IN.replace('text-right', '')}">
-                        <div class="flex items-center gap-1" title="Quanto o cliente paga no fluxo de obras, em % do valor do imóvel">
-                            <input type="text" inputmode="decimal" data-i="${i}" data-f="pct" oninput="simEntrada(this)" onchange="simConfirmar()" onfocus="this.select()" onmouseup="return false" onblur="simFormatar()" class="w-14 font-bold ${SIM_IN}"><span class="text-sm font-bold text-slate-500">%</span>
+                        <input type="text" data-i="${i}" data-f="cliente" value="${simEsc(l.cliente)}" placeholder="Nome do cliente" oninput="simEntrada(this)" class="w-full sm:w-auto flex-1 min-w-[9rem] font-semibold ${SIM_IN.replace('text-right', '')}">
+                        ${sim.mcmv ? '' : `<div class="flex items-center gap-1" title="Quanto o cliente paga no fluxo de obras, em % do valor do imóvel">
+                            <input type="text" inputmode="decimal" data-i="${i}" data-f="pct" oninput="simEntrada(this)" onchange="simConfirmar()" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" class="w-14 font-bold ${SIM_IN}"><span class="text-sm font-bold text-slate-500">%</span>
                             <span class="text-[11px] text-slate-500 leading-tight">do imóvel<br>no fluxo</span>
-                        </div>
+                        </div>`}
                         ${btn('simResetar', i, 'fa-solid fa-rotate-left', 'Redistribuir do zero (libera os valores travados)', 'border border-slate-300 hover:bg-slate-50 text-slate-600')}
                         ${btn('simPDF', i, 'fa-solid fa-file-pdf', 'Baixar PDF deste cliente', 'bg-slate-900 hover:bg-slate-800 text-white')}
                         ${btn('simDuplicar', i, 'fa-regular fa-copy', 'Duplicar linha', 'border border-slate-300 hover:bg-slate-50 text-slate-600')}
@@ -1126,9 +1189,11 @@ const defaultProfiles = {
                         ${campo(i, 'entrada', 'Entrada', l, true)}${campo(i, 'd30', '30 dias', l, true)}${campo(i, 'd60', '60 dias', l, true)}${campo(i, 'd90', '90 dias', l, true)}
                         ${campo(i, 'mensal', 'Mensal (valor)', l, true)}${campo(i, 'nMensal', 'Nº mensais', l, false)}${campo(i, 'anual', 'Anual (valor)', l, true)}${campo(i, 'nAnual', 'Nº anuais', l, false)}
                         ${campo(i, 'unica', 'Parcela única', l, true)}${saida('Total do fluxo', 'fluxo', i)}${saida('% do valor', 'pct', i)}
-                        <div><div class="mb-1"><label class="${rot}">Financiamento</label></div>
-                            <input type="text" inputmode="decimal" data-i="${i}" data-f="fin" oninput="simEntrada(this, event)" onfocus="this.select()" onmouseup="return false" onblur="simFormatar()" class="w-full ${SIM_IN}">
-                            <div class="text-[11px] mt-1 text-right" data-out="sug" data-i="${i}"></div></div>
+                        ${sim.mcmv ? `<div><div class="mb-1"><label class="${rot}">Financ. Caixa</label></div>
+                            <input type="text" inputmode="decimal" data-i="${i}" data-f="caixa" placeholder="0,00" oninput="simEntrada(this, event)" onchange="simConfirmar()" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" class="w-full ring-1 ring-[#009c3b] ${SIM_IN}">
+                            <div class="text-[11px] mt-1 text-right" data-out="sug" data-i="${i}"></div></div>` : `<div><div class="mb-1"><label class="${rot}">Financiamento</label></div>
+                            <input type="text" inputmode="decimal" data-i="${i}" data-f="fin" oninput="simEntrada(this, event)" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" class="w-full ${SIM_IN}">
+                            <div class="text-[11px] mt-1 text-right" data-out="sug" data-i="${i}"></div></div>`}
                     </div>
                     <div class="mt-2 text-[11px]" data-out="meta" data-i="${i}"></div>
                 </div>`).join('');
@@ -1147,6 +1212,7 @@ const defaultProfiles = {
                 if (SIM_MONEY.includes(f)) { mostrar(el, l[f] ? numBR(l[f]) : ''); el.classList.toggle('border-amber-300', !!l.fixos[f]); }
                 else if (SIM_COUNT.includes(f)) mostrar(el, l[f] || '');
                 else if (f === 'pct') mostrar(el, pctTxt(l.pct));
+                else if (f === 'caixa') mostrar(el, l.caixa ? numBR(l.caixa) : '');
                 else if (f === 'fin') { mostrar(el, numBR(simCalc(l).fin)); el.classList.toggle('border-amber-400', l.fin !== null); }
             });
             pagina.querySelectorAll('[data-lock]').forEach(bt => {
@@ -1160,13 +1226,17 @@ const defaultProfiles = {
                 q('fluxo').innerText = brl(c.fluxo);
                 q('pct').innerText = c.pct.toFixed(1).replace('.', ',') + '%';
                 const aviso = c.sugerido < 0 ? '<br><span class="text-rose-600 font-semibold">Fluxo maior que o valor</span>' : '';
-                q('sug').innerHTML = l.fin === null
+                if (sim.mcmv) q('sug').innerHTML = sim.valor ? `<span class="text-slate-500">resto ${brl(Math.max(0, sim.valor - l.caixa))}</span>` : '';
+                else q('sug').innerHTML = l.fin === null
                     ? `<span class="text-slate-400">sugerido</span>${aviso}`
                     : `<span class="text-slate-500">sugerido ${brl(c.sugerido)}</span> <button type="button" onclick="simUsarSugerido(${i})" class="text-indigo-600 font-semibold hover:underline">usar</button>${aviso}`;
                 const alvo = simAlvo(l), dif = r2(c.fluxo - alvo);
+                const refAlvo = sim.mcmv ? 'do resto a distribuir' : `da meta de ${pctTxt(l.pct)}%`;
                 q('meta').innerHTML = !sim.valor ? '<span class="text-slate-400">Informe o valor do apartamento para o simulador distribuir o fluxo.</span>'
-                    : Math.abs(dif) < 1 ? `<span class="text-slate-400">Meta: ${pctTxt(l.pct)}% do imóvel = ${brl(alvo)}</span>`
-                    : `<span class="text-rose-600 font-semibold">Fluxo ${dif > 0 ? 'acima' : 'abaixo'} da meta de ${pctTxt(l.pct)}% (${brl(alvo)}) em ${brl(Math.abs(dif))}</span>`;
+                    : (sim.mcmv && !(l.caixa > 0)) ? '<span class="text-slate-400">Informe o financiamento liberado pela Caixa: o restante será distribuído aqui.</span>'
+                    : (sim.mcmv && l.caixa >= sim.valor) ? '<span class="text-rose-600 font-semibold">O financiamento da Caixa cobre todo o valor do imóvel: não há nada a distribuir.</span>'
+                    : Math.abs(dif) < 1 ? `<span class="text-slate-400">${sim.mcmv ? `Resto = valor - Caixa = ${brl(alvo)} (${pctTxt(r2(alvo / sim.valor * 100))}% do imóvel)` : `Meta: ${pctTxt(l.pct)}% do imóvel = ${brl(alvo)}`}</span>`
+                    : `<span class="text-rose-600 font-semibold">Fluxo ${dif > 0 ? 'acima' : 'abaixo'} ${refAlvo} (${brl(alvo)}) em ${brl(Math.abs(dif))}</span>`;
             });
             simSalvar();
         }
@@ -1206,6 +1276,7 @@ const defaultProfiles = {
             if (document.activeElement === el) el.setSelectionRange(caret, virgula ? caret + textoDec.length : caret);
         }
 
+        function simSel(el) { try { el.select(); el.setSelectionRange(0, el.value.length); } catch (e) {} }   // iPhone: select() sozinho não costuma funcionar
         function simConfirmar() { sim.linhas.forEach(l => simRedistribuir(l, null)); simAtualizar(); }   // meta ou valor do imóvel alterados: redistribui
         function simFormatar() { setTimeout(simAtualizar, 0); }   // ao sair do campo: 350000 vira 350.000,00
 
@@ -1234,6 +1305,7 @@ const defaultProfiles = {
             } else {
                 mascaraBRL(el, ev);
                 if (f === 'fin') l.fin = el.value === '' ? null : lerBR(el.value);   // campo vazio volta para o valor sugerido
+                else if (f === 'caixa') l.caixa = lerBR(el.value);
                 else {
                     l[f] = lerBR(el.value);
                     l.fixos[f] = el.value !== '';                                      // digitou: trava; apagou: volta ao automático
@@ -1279,9 +1351,11 @@ const defaultProfiles = {
 
         function simLimparTudo() {
             if (!confirm('Limpar tudo? Isso apaga projeto, valor, metragem e todos os clientes desta simulação e começa do zero.')) return;
-            sim = { projeto: '', valor: 0, metragem: 0, linhas: [simLinha()] };
+            sim = { projeto: '', valor: 0, metragem: 0, mcmv: sim.mcmv, linhas: [simLinha()] };
             simRender();
         }
+
+        function simToggleMcmv() { sim.mcmv = !sim.mcmv; sim.linhas.forEach(l => simRedistribuir(l, null)); simRender(); }
 
         function simTravar(i, c) { const l = sim.linhas[i]; l.fixos[c] = !l.fixos[c]; simAtualizar(); }
         function simResetar(i) {
@@ -1324,14 +1398,14 @@ const defaultProfiles = {
                 if (k > 0) doc.addPage();
                 const c = simCalc(l);
                 doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(15, 23, 42);
-                doc.text('Fluxo de pagamento - período de obras', M, 54);
+                doc.text(sim.mcmv ? 'Minha Casa Minha Vida - fluxo de pagamento' : 'Fluxo de pagamento - período de obras', M, 54);
                 doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(100, 116, 139);
                 doc.text(`Simulação gerada em ${new Date().toLocaleDateString('pt-BR')}${consultor ? ' - Consultor: ' + consultor : ''}`, M, 72);
                 doc.setDrawColor(226, 232, 240); doc.line(M, 84, W - M, 84);
 
                 doc.autoTable(Object.assign({}, base, { startY: 96, theme: 'plain', body: [
                     ['Cliente', l.cliente || '-'], ['Projeto', l.projeto || sim.projeto || '-'], ['Valor do apartamento', brl(sim.valor)],
-                    ['Metragem', sim.metragem ? sim.metragem.toLocaleString('pt-BR') + ' m²' : '-'], ['Valor do m²', sim.metragem ? brl(sim.valor / sim.metragem) : '-'] ],
+                    ['Metragem', sim.metragem ? sim.metragem.toLocaleString('pt-BR') + ' m²' : '-'], ['Valor do m²', sim.metragem ? brl(sim.valor / sim.metragem) : '-'], ...(sim.mcmv ? [['Programa', 'Minha Casa Minha Vida']] : []) ],
                     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 150, textColor: [100, 116, 139] } } }));
 
                 const itens = [['Entrada (ato)', 1, l.entrada], ['Parcela em 30 dias', 1, l.d30], ['Parcela em 60 dias', 1, l.d60], ['Parcela em 90 dias', 1, l.d90],
@@ -1344,7 +1418,7 @@ const defaultProfiles = {
 
                 doc.autoTable(Object.assign({}, base, { startY: doc.lastAutoTable.finalY + 20, theme: 'grid',
                     head: [['Resumo', 'Valor', '% do valor']],
-                    body: [['Total do fluxo de obras', brl(c.fluxo), pc(c.fluxo)], ['Total do financiamento', brl(c.fin), pc(c.fin)]],
+                    body: [['Total do fluxo de obras', brl(c.fluxo), pc(c.fluxo)], [sim.mcmv ? 'Financiamento liberado pela Caixa' : 'Total do financiamento', brl(c.fin), pc(c.fin)]],
                     foot: [['Valor do apartamento', brl(sim.valor), '100,0%']],
                     didParseCell: d => { if (d.column.index > 0 && d.section !== 'body') d.cell.styles.halign = 'right'; },
                     columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } } }));
@@ -1357,8 +1431,77 @@ const defaultProfiles = {
 
             const slug = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
             const nome = indice === null ? 'todos' : (slug(sim.linhas[indice].cliente) || 'cliente');
-            doc.save(`fluxo-obras-${nome}-${hojeInput()}.pdf`);
+            entregarArquivo(doc.output('blob'), `fluxo-obras-${nome}-${hojeInput()}.pdf`);
         }
+
+        // Entrega o arquivo: no celular abre a folha de compartilhamento (Salvar em Arquivos, Imprimir, WhatsApp...); no computador baixa direto
+        async function entregarArquivo(blob, nome) {
+            const movel = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            try {
+                const arquivo = new File([blob], nome, { type: blob.type || 'application/octet-stream' });
+                if (movel && navigator.canShare && navigator.canShare({ files: [arquivo] })) { await navigator.share({ files: [arquivo], title: nome }); return; }
+            } catch (e) { if (e && e.name === 'AbortError') return; }
+            const url = URL.createObjectURL(blob), a = document.createElement('a');
+            a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }
+
+        // ===== App instalável: atualização automática =====
+        (function () {
+            if (!('serviceWorker' in navigator)) return;
+            let recarregando = false, ultima = 0, base = null, reg = null;
+            const recarregar = () => { if (recarregando) return; recarregando = true; (window.crmRecarregar || (() => location.reload()))(); };
+            const ocupado = () => !!document.querySelector('#modalCliente:not(.hidden), #modalSimCliente:not(.hidden), #passwordModal:not(.hidden)')
+                || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+
+            // Há versão nova: recarrega na hora; se você estiver digitando ou com uma janela aberta, só avisa
+            function aplicar() {
+                if (!ocupado()) return recarregar();
+                if (document.getElementById('avisoAtualizacao')) return;
+                const b = document.createElement('div');
+                b.id = 'avisoAtualizacao';
+                b.className = 'fixed left-4 right-4 md:left-auto md:right-5 z-[110] flex items-center justify-between gap-3 bg-indigo-600 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-semibold';
+                b.style.bottom = window.matchMedia('(min-width: 768px)').matches ? '20px' : 'calc(84px + env(safe-area-inset-bottom))';
+                b.innerHTML = '<span>Nova versão disponível</span><button type="button" class="bg-white text-indigo-700 px-3 py-1.5 rounded-lg font-bold">Atualizar</button>';
+                b.querySelector('button').onclick = recarregar;
+                document.body.appendChild(b);
+            }
+
+            async function hashPagina() {
+                const r = await fetch(location.pathname + location.search, { cache: 'no-store' });
+                const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(await r.text()));
+                return Array.from(new Uint8Array(buf)).map(x => x.toString(16).padStart(2, '0')).join('');
+            }
+            // No iPhone o app fica "dormindo" em segundo plano e ao voltar não recarrega sozinho: por isso conferimos ao voltar.
+            async function checar(forcar) {
+                if (!forcar && Date.now() - ultima < 20000) return;
+                ultima = Date.now();
+                try {
+                    if (reg) reg.update().catch(() => {});
+                    const h = await hashPagina();
+                    if (base === null) base = h; else if (h !== base) aplicar();
+                } catch (e) {}
+            }
+
+            window.addEventListener('load', async () => {
+                const tinhaServico = !!navigator.serviceWorker.controller;
+                try { reg = await navigator.serviceWorker.register('sw.js'); } catch (e) { return; }
+                if (tinhaServico) navigator.serviceWorker.addEventListener('controllerchange', aplicar);   // versão nova do app instalada
+                checar(true);
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checar(); });
+                window.addEventListener('pageshow', e => { if (e.persisted) checar(); });
+                window.addEventListener('online', () => checar(true));
+                setInterval(checar, 5 * 60 * 1000);
+
+                const off = document.createElement('div');
+                off.id = 'avisoOffline';
+                off.className = 'hidden fixed top-0 inset-x-0 z-[120] bg-amber-500 text-white text-center text-xs font-bold py-1.5';
+                off.textContent = 'Sem conexão: os dados só serão atualizados quando a internet voltar.';
+                document.body.appendChild(off);
+                const mostrar = () => off.classList.toggle('hidden', navigator.onLine);
+                window.addEventListener('online', mostrar); window.addEventListener('offline', mostrar); mostrar();
+            });
+        })();
 
         function baixarRelatorioPDF() {
             if (!window.jspdf) { mostrarToast("A biblioteca de PDF não carregou. Verifique a conexão e recarregue a página.", "erro"); return; }
@@ -1450,7 +1593,7 @@ const defaultProfiles = {
             }
 
             const slug = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'perfil';
-            doc.save(`relatorio-leads-${slug}-${dias}dias-${hojeInput()}.pdf`);
+            entregarArquivo(doc.output('blob'), `relatorio-leads-${slug}-${dias}dias-${hojeInput()}.pdf`);
         }
 
         function renderizarPainel(lista) {
@@ -1542,14 +1685,7 @@ const defaultProfiles = {
             // Adiciona BOM UTF-8 (\uFEFF) para abrir com acentuação correta no Excel brasileiro
             let conteudoCsv ="\uFEFF" + linhasCsv.join("\r\n");
             let blob = new Blob([conteudoCsv], { type:"text/csv;charset=utf-8;" });
-            let url = URL.createObjectURL(blob);
-            let link = document.createElement("a");
-            link.setAttribute("href", url);
-            link.setAttribute("download", `Export_CRM_${profiles[activeUserId].name}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
+            entregarArquivo(blob, `Export_CRM_${profiles[activeUserId].name}.csv`);
             mostrarToast("Planilha CSV exportada com sucesso!");
         }
 
