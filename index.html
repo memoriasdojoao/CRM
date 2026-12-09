@@ -318,7 +318,12 @@
                 <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Projeto</label>
                     <input type="text" id="simProjeto" data-g="projeto" oninput="simGeral(this)" placeholder="Nome do projeto" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
                 <div><label id="simRotValor" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Valor do apartamento (R$)</label>
-                    <input type="text" id="simValor" data-g="valor" inputmode="decimal" oninput="simGeral(this, event)" onchange="simConfirmar()" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" placeholder="0,00" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
+                    <input type="text" id="simValor" data-g="valor" inputmode="decimal" oninput="simGeral(this, event)" onchange="simConfirmar()" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" placeholder="0,00" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full">
+                    <div id="simBlocoCaixa" class="hidden mt-3">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Financiamento Caixa (R$)</label>
+                        <input type="text" id="simCaixa" data-g="caixa" inputmode="decimal" oninput="simGeral(this, event)" onchange="simConfirmar()" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" placeholder="Quanto a Caixa liberou" class="w-full ring-1 ring-[#009c3b] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:outline-none">
+                    </div>
+                </div>
                 <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Metragem (m²)</label>
                     <input type="text" id="simMetragem" data-g="metragem" inputmode="decimal" oninput="simGeral(this)" onfocus="simSel(this)" onmouseup="return false" placeholder="0" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full"></div>
                 <div><label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Valor do m²</label>
@@ -1079,7 +1084,7 @@ const defaultProfiles = {
         const SIM_IN = 'bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-right focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none';
         let sim = null;
 
-        const simLinha = (cliente = '') => ({ cliente, projeto: '', pct: 20, caixa: 0, entrada: 0, d30: 0, d60: 0, d90: 0, mensal: 0, nMensal: 12, anual: 0, nAnual: 2, unica: 0, fin: null, fixos: {} });
+        const simLinha = (cliente = '') => ({ cliente, projeto: '', pct: 20, entrada: 0, d30: 0, d60: 0, d90: 0, mensal: 0, nMensal: 30, anual: 0, nAnual: 2, unica: 0, fin: null, fixos: {} });
         const brl = v => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
         const numBR = v => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const lerBR = t => { const n = parseFloat(String(t).replace(/[^\d,]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
@@ -1090,13 +1095,14 @@ const defaultProfiles = {
 
         const simTotalComp = (l, c) => c === 'mensal' ? l.mensal * l.nMensal : c === 'anual' ? l.anual * l.nAnual : l[c];
         const simElegivel = (l, c) => !((c === 'mensal' && l.nMensal < 1) || (c === 'anual' && l.nAnual < 1));
-        const simAlvo = l => sim.mcmv ? r2(Math.max(0, sim.valor - l.caixa)) : r2(sim.valor * l.pct / 100);
+        const simAlvo = l => sim.mcmv ? r2(Math.max(0, sim.valor - sim.caixa)) : r2(sim.valor * l.pct / 100);
 
         function simCarregar() {
             try { sim = JSON.parse(localStorage.getItem(simChave())); } catch (e) { sim = null; }
             if (!sim || !Array.isArray(sim.linhas) || !sim.linhas.length) sim = { projeto: '', valor: 0, metragem: 0, linhas: [simLinha()] };
             sim.mcmv = !!sim.mcmv;
-            sim.linhas.forEach(l => { if (typeof l.caixa !== 'number') l.caixa = 0; if (typeof l.pct !== 'number') l.pct = 20; if (!l.fixos) l.fixos = {}; if (typeof l.projeto !== 'string') l.projeto = ''; });
+            if (typeof sim.caixa !== 'number') sim.caixa = (sim.linhas.find(l => l.caixa > 0) || {}).caixa || 0;   // versões antigas guardavam a Caixa em cada cliente
+            sim.linhas.forEach(l => { if (typeof l.pct !== 'number') l.pct = 20; if (!l.fixos) l.fixos = {}; if (typeof l.projeto !== 'string') l.projeto = ''; });
         }
         function simSalvar() { try { localStorage.setItem(simChave(), JSON.stringify(sim)); } catch (e) {} }
         function simNova(cliente = '') { const l = simLinha(cliente); simRedistribuir(l, null); return l; }
@@ -1105,14 +1111,14 @@ const defaultProfiles = {
         function simCalc(l) {
             const fluxo = l.entrada + l.d30 + l.d60 + l.d90 + l.mensal * l.nMensal + l.anual * l.nAnual + l.unica;
             const sugerido = sim.valor - fluxo;
-            return { fluxo, sugerido, fin: sim.mcmv ? l.caixa : (l.fin === null ? sugerido : l.fin), pct: sim.valor ? fluxo / sim.valor * 100 : 0 };
+            return { fluxo, sugerido, fin: sim.mcmv ? sim.caixa : (l.fin === null ? sugerido : l.fin), pct: sim.valor ? fluxo / sim.valor * 100 : 0 };
         }
 
         // Faz o total do fluxo fechar exatamente em pct% do valor do imóvel.
         // "editado" = campo que acabou de ser digitado: fica como está e os outros (não travados) se acomodam, proporcionalmente.
         function simRedistribuir(l, editado) {
             if (!sim.valor) return;
-            if (sim.mcmv && !(l.caixa > 0)) return;   // Minha Casa Minha Vida: só distribui depois de informar o financiamento da Caixa
+            if (sim.mcmv && !(sim.caixa > 0)) return;   // Minha Casa Minha Vida: só distribui depois de informar o financiamento da Caixa
             const alvo = simAlvo(l), tot = {};
             SIM_COMPS.forEach(c => { tot[c] = simTotalComp(l, c); });
             const diff = alvo - SIM_COMPS.reduce((acc, c) => acc + tot[c], 0);
@@ -1158,6 +1164,7 @@ const defaultProfiles = {
             sub.classList.toggle('hidden', !sim.mcmv);
             sub.textContent = 'Informe o valor total do imóvel e, em cada cliente, quanto a Caixa liberou de financiamento. O que sobrar é distribuído em ato, 30/60/90 dias, mensais, anuais e parcela única.';
             document.getElementById('simRotValor').textContent = sim.mcmv ? 'Valor total do imóvel (R$)' : 'Valor do apartamento (R$)';
+            document.getElementById('simBlocoCaixa').classList.toggle('hidden', !sim.mcmv);
             const bm = document.getElementById('btnMcmv');
             ['ring-2', 'ring-offset-2', 'ring-[#ffdf00]'].forEach(c => bm.classList.toggle(c, sim.mcmv));
             bm.querySelector('i').className = 'fa-solid ' + (sim.mcmv ? 'fa-circle-check' : 'fa-house-chimney');
@@ -1189,9 +1196,7 @@ const defaultProfiles = {
                         ${campo(i, 'entrada', 'Entrada', l, true)}${campo(i, 'd30', '30 dias', l, true)}${campo(i, 'd60', '60 dias', l, true)}${campo(i, 'd90', '90 dias', l, true)}
                         ${campo(i, 'mensal', 'Mensal (valor)', l, true)}${campo(i, 'nMensal', 'Nº mensais', l, false)}${campo(i, 'anual', 'Anual (valor)', l, true)}${campo(i, 'nAnual', 'Nº anuais', l, false)}
                         ${campo(i, 'unica', 'Parcela única', l, true)}${saida('Total do fluxo', 'fluxo', i)}${saida('% do valor', 'pct', i)}
-                        ${sim.mcmv ? `<div><div class="mb-1"><label class="${rot}">Financ. Caixa</label></div>
-                            <input type="text" inputmode="decimal" data-i="${i}" data-f="caixa" placeholder="0,00" oninput="simEntrada(this, event)" onchange="simConfirmar()" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" class="w-full ring-1 ring-[#009c3b] ${SIM_IN}">
-                            <div class="text-[11px] mt-1 text-right" data-out="sug" data-i="${i}"></div></div>` : `<div><div class="mb-1"><label class="${rot}">Financiamento</label></div>
+                        ${sim.mcmv ? saida('Resto a distribuir', 'resto', i) : `<div><div class="mb-1"><label class="${rot}">Financiamento</label></div>
                             <input type="text" inputmode="decimal" data-i="${i}" data-f="fin" oninput="simEntrada(this, event)" onfocus="simSel(this)" onmouseup="return false" onblur="simFormatar()" class="w-full ${SIM_IN}">
                             <div class="text-[11px] mt-1 text-right" data-out="sug" data-i="${i}"></div></div>`}
                     </div>
@@ -1206,13 +1211,13 @@ const defaultProfiles = {
             const pagina = document.getElementById('paginaSimulador');
             const mostrar = (el, txt) => { if (el !== foco) el.value = txt; };
             mostrar(document.getElementById('simValor'), sim.valor ? numBR(sim.valor) : '');
+            mostrar(document.getElementById('simCaixa'), sim.caixa ? numBR(sim.caixa) : '');
             document.getElementById('simM2').innerText = sim.valor && sim.metragem ? brl(sim.valor / sim.metragem) : '-';
             pagina.querySelectorAll('[data-f]').forEach(el => {
                 const l = sim.linhas[+el.dataset.i], f = el.dataset.f;
                 if (SIM_MONEY.includes(f)) { mostrar(el, l[f] ? numBR(l[f]) : ''); el.classList.toggle('border-amber-300', !!l.fixos[f]); }
                 else if (SIM_COUNT.includes(f)) mostrar(el, l[f] || '');
                 else if (f === 'pct') mostrar(el, pctTxt(l.pct));
-                else if (f === 'caixa') mostrar(el, l.caixa ? numBR(l.caixa) : '');
                 else if (f === 'fin') { mostrar(el, numBR(simCalc(l).fin)); el.classList.toggle('border-amber-400', l.fin !== null); }
             });
             pagina.querySelectorAll('[data-lock]').forEach(bt => {
@@ -1226,15 +1231,15 @@ const defaultProfiles = {
                 q('fluxo').innerText = brl(c.fluxo);
                 q('pct').innerText = c.pct.toFixed(1).replace('.', ',') + '%';
                 const aviso = c.sugerido < 0 ? '<br><span class="text-rose-600 font-semibold">Fluxo maior que o valor</span>' : '';
-                if (sim.mcmv) q('sug').innerHTML = sim.valor ? `<span class="text-slate-500">resto ${brl(Math.max(0, sim.valor - l.caixa))}</span>` : '';
+                if (sim.mcmv) q('resto').innerText = sim.valor ? brl(simAlvo(l)) : '-';
                 else q('sug').innerHTML = l.fin === null
                     ? `<span class="text-slate-400">sugerido</span>${aviso}`
                     : `<span class="text-slate-500">sugerido ${brl(c.sugerido)}</span> <button type="button" onclick="simUsarSugerido(${i})" class="text-indigo-600 font-semibold hover:underline">usar</button>${aviso}`;
                 const alvo = simAlvo(l), dif = r2(c.fluxo - alvo);
                 const refAlvo = sim.mcmv ? 'do resto a distribuir' : `da meta de ${pctTxt(l.pct)}%`;
                 q('meta').innerHTML = !sim.valor ? '<span class="text-slate-400">Informe o valor do apartamento para o simulador distribuir o fluxo.</span>'
-                    : (sim.mcmv && !(l.caixa > 0)) ? '<span class="text-slate-400">Informe o financiamento liberado pela Caixa: o restante será distribuído aqui.</span>'
-                    : (sim.mcmv && l.caixa >= sim.valor) ? '<span class="text-rose-600 font-semibold">O financiamento da Caixa cobre todo o valor do imóvel: não há nada a distribuir.</span>'
+                    : (sim.mcmv && !(sim.caixa > 0)) ? '<span class="text-slate-400">Informe o financiamento liberado pela Caixa (campo acima) para distribuir o restante.</span>'
+                    : (sim.mcmv && sim.caixa >= sim.valor) ? '<span class="text-rose-600 font-semibold">O financiamento da Caixa cobre todo o valor do imóvel: não há nada a distribuir.</span>'
                     : Math.abs(dif) < 1 ? `<span class="text-slate-400">${sim.mcmv ? `Resto = valor - Caixa = ${brl(alvo)} (${pctTxt(r2(alvo / sim.valor * 100))}% do imóvel)` : `Meta: ${pctTxt(l.pct)}% do imóvel = ${brl(alvo)}`}</span>`
                     : `<span class="text-rose-600 font-semibold">Fluxo ${dif > 0 ? 'acima' : 'abaixo'} ${refAlvo} (${brl(alvo)}) em ${brl(Math.abs(dif))}</span>`;
             });
@@ -1277,15 +1282,22 @@ const defaultProfiles = {
         }
 
         function simSel(el) { try { el.select(); el.setSelectionRange(0, el.value.length); } catch (e) {} }   // iPhone: select() sozinho não costuma funcionar
+        // Cliente em que você ainda não digitou nenhum valor (nada travado): a simulação se preenche na hora, enquanto você digita o valor do imóvel ou da Caixa.
+        // Quando já há valores travados, o ajuste espera você sair do campo, para não desmontar o que você digitou.
+        const simSemTravas = l => !Object.keys(l.fixos).some(k => l.fixos[k]);
+        // sem nada travado, recalcula do zero com a divisão padrão: o resultado depende só dos valores, não do caminho da digitação
+        const simZerarERedistribuir = l => { SIM_COMPS.forEach(c => { l[c] = 0; }); simRedistribuir(l, null); };
+        function simPreencherLivres() { sim.linhas.forEach(l => { if (simSemTravas(l)) simZerarERedistribuir(l); }); }
         function simConfirmar() { sim.linhas.forEach(l => simRedistribuir(l, null)); simAtualizar(); }   // meta ou valor do imóvel alterados: redistribui
         function simFormatar() { setTimeout(simAtualizar, 0); }   // ao sair do campo: 350000 vira 350.000,00
 
         function simGeral(el, ev) {
             const g = el.dataset.g;
             if (g === 'projeto') sim.projeto = el.value;
-            else if (g === 'valor') {
+            else if (g === 'valor' || g === 'caixa') {
                 mascaraBRL(el, ev);
-                sim.valor = lerBR(el.value);
+                sim[g] = lerBR(el.value);
+                simPreencherLivres();
             } else sim.metragem = parseFloat(String(el.value).replace(',', '.')) || 0;
             simAtualizar();
         }
@@ -1297,6 +1309,7 @@ const defaultProfiles = {
             else if (f === 'pct') {
                 const limpo = el.value.replace(/[^\d,]/g, ''); if (limpo !== el.value) el.value = limpo;
                 l.pct = Math.min(100, parseFloat(limpo.replace(',', '.')) || 0);
+                if (simSemTravas(l)) simZerarERedistribuir(l);
             } else if (SIM_COUNT.includes(f)) {
                 const k = f === 'nMensal' ? 'mensal' : 'anual', antes = simTotalComp(l, k);
                 l[f] = Math.max(0, parseInt(el.value, 10) || 0);
@@ -1305,7 +1318,6 @@ const defaultProfiles = {
             } else {
                 mascaraBRL(el, ev);
                 if (f === 'fin') l.fin = el.value === '' ? null : lerBR(el.value);   // campo vazio volta para o valor sugerido
-                else if (f === 'caixa') l.caixa = lerBR(el.value);
                 else {
                     l[f] = lerBR(el.value);
                     l.fixos[f] = el.value !== '';                                      // digitou: trava; apagou: volta ao automático
@@ -1351,17 +1363,17 @@ const defaultProfiles = {
 
         function simLimparTudo() {
             if (!confirm('Limpar tudo? Isso apaga projeto, valor, metragem e todos os clientes desta simulação e começa do zero.')) return;
-            sim = { projeto: '', valor: 0, metragem: 0, mcmv: sim.mcmv, linhas: [simLinha()] };
+            sim = { projeto: '', valor: 0, metragem: 0, caixa: 0, mcmv: sim.mcmv, linhas: [simLinha()] };
             simRender();
         }
 
-        function simToggleMcmv() { sim.mcmv = !sim.mcmv; sim.linhas.forEach(l => simRedistribuir(l, null)); simRender(); }
+        function simToggleMcmv() { sim.mcmv = !sim.mcmv; sim.linhas.forEach(l => { if (simSemTravas(l)) simZerarERedistribuir(l); else simRedistribuir(l, null); }); simRender(); }
 
         function simTravar(i, c) { const l = sim.linhas[i]; l.fixos[c] = !l.fixos[c]; simAtualizar(); }
         function simResetar(i) {
             const l = sim.linhas[i];
             l.fixos = {}; l.fin = null; SIM_COMPS.forEach(c => { l[c] = 0; });
-            if (l.nMensal < 1 && l.nAnual < 1) { l.nMensal = 12; l.nAnual = 2; }
+            if (l.nMensal < 1 && l.nAnual < 1) { l.nMensal = 30; l.nAnual = 2; }
             simRedistribuir(l, null); simAtualizar();
         }
         function simUsarSugerido(i) { sim.linhas[i].fin = null; simAtualizar(); }
