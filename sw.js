@@ -4,7 +4,7 @@
  * - Bibliotecas externas (Tailwind, Font Awesome, jsPDF): usa a cópia guardada e atualiza em segundo plano.
  * - Chamadas ao Google Apps Script (os dados dos clientes) NUNCA são interceptadas nem guardadas.
  * Ao publicar uma versão nova, troque VERSION abaixo: isso faz os celulares trocarem de versão na hora. */
-const VERSION = '2026-12-09.2';
+const VERSION = '2026-12-09.3';
 const CACHE = 'crm-santos-' + VERSION;
 const PAGINA = new URL('index.html', self.registration.scope).href;
 const CASA = ['index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
