@@ -297,7 +297,10 @@
                     <i class="fa-solid fa-arrow-left"></i> Voltar para clientes
                 </button>
                 <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                    <button type="button" id="btnMcmv" onclick="simToggleMcmv()" aria-pressed="false" title="Minha Casa Minha Vida: informe quanto a Caixa liberou e o restante é distribuído no fluxo. Clique de novo para voltar ao simulador padrão." class="inline-flex items-center justify-center gap-2 bg-[#009c3b] hover:bg-[#008a34] text-[#ffdf00] px-4 py-2 rounded-xl text-sm font-extrabold transition shadow-sm w-full sm:w-auto">
+                    <button type="button" id="btnSfh" onclick="simModo('sfh')" aria-pressed="true" title="Simulador padrão: o cliente paga uma % do imóvel no fluxo de obras." class="inline-flex items-center justify-center gap-2 bg-slate-900 border border-slate-900 text-white px-4 py-2 rounded-xl text-sm font-extrabold transition shadow-sm w-full sm:w-auto">
+                        <i class="fa-solid fa-circle-check"></i> <span>Simulador SFH</span>
+                    </button>
+                    <button type="button" id="btnMcmv" onclick="simModo('mcmv')" aria-pressed="false" title="Minha Casa Minha Vida: informe quanto a Caixa liberou e o restante é distribuído no fluxo. Para voltar ao simulador padrão, clique em Simulador SFH." class="inline-flex items-center justify-center gap-2 bg-[#009c3b] hover:bg-[#008a34] text-[#ffdf00] px-4 py-2 rounded-xl text-sm font-extrabold transition shadow-sm w-full sm:w-auto">
                         <i class="fa-solid fa-house-chimney"></i> <span>Minha Casa Minha Vida</span>
                     </button>
                     <button type="button" onclick="simAbrirPicker()" class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm">
@@ -1169,6 +1172,11 @@ const defaultProfiles = {
             ['ring-2', 'ring-offset-2', 'ring-[#ffdf00]'].forEach(c => bm.classList.toggle(c, sim.mcmv));
             bm.querySelector('i').className = 'fa-solid ' + (sim.mcmv ? 'fa-circle-check' : 'fa-house-chimney');
             bm.setAttribute('aria-pressed', String(sim.mcmv));
+            const bs = document.getElementById('btnSfh');
+            ['bg-slate-900', 'border-slate-900', 'text-white'].forEach(c => bs.classList.toggle(c, !sim.mcmv));
+            ['bg-white', 'border-slate-300', 'text-slate-700'].forEach(c => bs.classList.toggle(c, sim.mcmv));
+            bs.querySelector('i').className = 'fa-solid ' + (sim.mcmv ? 'fa-building' : 'fa-circle-check');
+            bs.setAttribute('aria-pressed', String(!sim.mcmv));
             const rot = 'text-[10px] font-bold text-slate-500 uppercase tracking-wider';
             const inp = (i, f, l) => SIM_COUNT.includes(f)
                 ? `<input type="number" min="0" step="1" data-i="${i}" data-f="${f}" placeholder="0" oninput="simEntrada(this)" onfocus="this.select()" class="w-full ${SIM_IN}">`
@@ -1367,7 +1375,13 @@ const defaultProfiles = {
             simRender();
         }
 
-        function simToggleMcmv() { sim.mcmv = !sim.mcmv; sim.linhas.forEach(l => { if (simSemTravas(l)) simZerarERedistribuir(l); else simRedistribuir(l, null); }); simRender(); }
+        function simModo(modo) {   // 'sfh' = simulador padrão (% do imóvel); 'mcmv' = Minha Casa Minha Vida (valor do imóvel - financiamento da Caixa)
+            const mcmv = modo === 'mcmv';
+            if (sim.mcmv === mcmv) return;
+            sim.mcmv = mcmv;
+            sim.linhas.forEach(l => { if (simSemTravas(l)) simZerarERedistribuir(l); else simRedistribuir(l, null); });
+            simRender();
+        }
 
         function simTravar(i, c) { const l = sim.linhas[i]; l.fixos[c] = !l.fixos[c]; simAtualizar(); }
         function simResetar(i) {
@@ -1410,14 +1424,14 @@ const defaultProfiles = {
                 if (k > 0) doc.addPage();
                 const c = simCalc(l);
                 doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(15, 23, 42);
-                doc.text(sim.mcmv ? 'Minha Casa Minha Vida - fluxo de pagamento' : 'Fluxo de pagamento - período de obras', M, 54);
+                doc.text('Fluxo de pagamento - período de obras', M, 54);
                 doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(100, 116, 139);
                 doc.text(`Simulação gerada em ${new Date().toLocaleDateString('pt-BR')}${consultor ? ' - Consultor: ' + consultor : ''}`, M, 72);
                 doc.setDrawColor(226, 232, 240); doc.line(M, 84, W - M, 84);
 
                 doc.autoTable(Object.assign({}, base, { startY: 96, theme: 'plain', body: [
                     ['Cliente', l.cliente || '-'], ['Projeto', l.projeto || sim.projeto || '-'], ['Valor do apartamento', brl(sim.valor)],
-                    ['Metragem', sim.metragem ? sim.metragem.toLocaleString('pt-BR') + ' m²' : '-'], ['Valor do m²', sim.metragem ? brl(sim.valor / sim.metragem) : '-'], ...(sim.mcmv ? [['Programa', 'Minha Casa Minha Vida']] : []) ],
+                    ['Metragem', sim.metragem ? sim.metragem.toLocaleString('pt-BR') + ' m²' : '-'], ['Valor do m²', sim.metragem ? brl(sim.valor / sim.metragem) : '-'] ],
                     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 150, textColor: [100, 116, 139] } } }));
 
                 const itens = [['Entrada (ato)', 1, l.entrada], ['Parcela em 30 dias', 1, l.d30], ['Parcela em 60 dias', 1, l.d60], ['Parcela em 90 dias', 1, l.d90],
